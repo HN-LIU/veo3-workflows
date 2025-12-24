@@ -1,0 +1,24 @@
+{
+  "name": "infopic-skill",
+  "version": "1.0.0",
+  "description": "Generate infographic images from text input using HTML and Playwright",
+  "type": "module",
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "screenshot": "node scripts/screenshot.mjs"
+  },
+  "keywords": [
+    "infographic",
+    "html",
+    "playwright",
+    "screenshot"
+  ],
+  "author": "hn",
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.48.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0"
+  }
+}

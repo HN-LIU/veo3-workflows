@@ -1,0 +1,8 @@
+{
+  "name": "infopic-skill",
+  "description": "Generate infographic images from text input using HTML and Playwright",
+  "version": "1.0.0",
+  "author": {
+    "name": "hn"
+  }
+}

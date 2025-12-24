@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(claude:*)",
+      "Bash(pnpm install)",
+      "Bash(npm install)",
+      "Bash(npx playwright install:*)",
+      "Bash(chmod:*)",
+      "Bash(cat:*)",
+      "Bash(/Users/hn/暂存文件/codes/n8n-xhs/new/veo3-workflows/.claude-plugin/infopic-skill/skills/infopic-skill/scripts/generate.mjs \"人工智能发展历程\\\\n\\\\n人工智能从1950年代的图灵测试开始，经历了多次发展浪潮。\\\\n\\\\n深度学习在2010年代取得突破性进展。\\\\n\\\\nGPT系列模型展示了大语言模型的强大能力。\\\\n\\\\n如今AI已渗透到各个行业，改变着我们的生活方式。\")",
+      "Bash(/Users/hn/暂存文件/codes/n8n-xhs/new/veo3-workflows/.claude-plugin/infopic-skill/skills/infopic-skill/scripts/screenshot.mjs \"/Users/hn/暂存文件/codes/n8n-xhs/new/veo3-workflows/.claude-plugin/生成结果信息图/infographic-2025-12-24T05-10-48.html\")",
+      "Bash(node scripts/generate.mjs:*)",
+      "Bash(node scripts/screenshot.mjs:*)",
+      "Bash(done)",
+      "Bash(for skill in brand-guidelines canvas-design docx mcp-builder pptx skill-creator slack-gif-creator web-artifacts-builder webapp-testing)",
+      "Bash(do:*)",
+      "Bash(if [ -f \"$HOME/.claude/plugins/marketplaces/anthropic-agent-skills/skills/$skill/SKILL.md\" ])",
+      "Bash(then)",
+      "Bash(echo:*)",
+      "Bash(else)",
+      "Bash(fi)",
+      "Bash(mkdir:*)",
+      "Bash(python3:*)",
+      "Bash(pip3 install:*)",
+      "Bash(wc:*)",
+      "Bash(npm install:*)",
+      "Bash(npx n8n-mcp:*)",
+      "Bash(docker run:*)",
+      "Bash(curl:*)",
+      "Bash(https://api.github.com/user/repos )",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}

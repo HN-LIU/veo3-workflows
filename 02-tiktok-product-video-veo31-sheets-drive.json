@@ -1,0 +1,516 @@
+{
+  "id": "tiktok-product-video-veo31-sheets-drive",
+  "meta": {
+    "instanceId": "auto-generated-tiktok-product-video-workflow"
+  },
+  "name": "TikTok Product Video Generator with Veo3.1 (Sheets + Drive)",
+  "tags": ["tiktok", "veo31", "google-sheets", "google-drive", "ecommerce"],
+  "nodes": [
+    {
+      "id": "trigger-schedule-11pm",
+      "name": "🕙 每晚11点触发",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [240, 400],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 23 * * *"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1.2,
+      "notesInFlow": true,
+      "notes": "定时触发：每天晚上11点自动执行"
+    },
+    {
+      "id": "google-sheets-read",
+      "name": "📊 读取谷歌表格",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [480, 400],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=\"",
+          "note": "[Action Required] 请在此处填入您的 Google Sheets 表格 ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=\"",
+          "note": "[Action Required] 请在此处填入工作表名称"
+        },
+        "options": {
+          "filterEmptyRows": true
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-cred",
+          "name": "Google Sheets account",
+          "note": "[Action Required] 请连接您的 Google Sheets 凭证"
+        }
+      },
+      "typeVersion": 4.5,
+      "notesInFlow": true,
+      "notes": "读取表格数据，包含：产品图片、拍摄风格、状态等"
+    },
+    {
+      "id": "filter-pending",
+      "name": "🔍 筛选未完成记录",
+      "type": "n8n-nodes-base.filter",
+      "position": [720, 400],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.status }}",
+              "operation": "equals",
+              "value2": "未完成"
+            }
+          ]
+        }
+      },
+      "typeVersion": 2,
+      "notesInFlow": true,
+      "notes": "只处理状态为\"未完成\"的记录"
+    },
+    {
+      "id": "loop-over-items",
+      "name": "🔄 循环处理每个产品",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [960, 400],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "typeVersion": 3,
+      "notesInFlow": true,
+      "notes": "逐个处理每个产品图片"
+    },
+    {
+      "id": "prepare-veo-prompt",
+      "name": "✨ 准备 Veo3.1 提示词",
+      "type": "n8n-nodes-base.set",
+      "position": [1200, 320],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "product-image",
+              "name": "product_image_url",
+              "type": "string",
+              "value": "={{ $json.product_image_url }}"
+            },
+            {
+              "id": "shooting-style",
+              "name": "shooting_style",
+              "type": "string",
+              "value": "={{ $json.shooting_style }}"
+            },
+            {
+              "id": "veo-prompt",
+              "name": "veo_prompt",
+              "type": "string",
+              "value": "=Create a TikTok product video showcasing the product in {{ $json.shooting_style }} style. Reference the product image at: {{ $json.product_image_url }}. Video should be engaging, vertical 9:16 format, with smooth camera movements, professional lighting, and highlight the product's key features. Style: {{ $json.shooting_style }}."
+            },
+            {
+              "id": "row-data",
+              "name": "row_data",
+              "type": "object",
+              "value": "={{ $json }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 3.4,
+      "notesInFlow": true,
+      "notes": "组合图片URL和拍摄风格为 Veo3.1 提示词"
+    },
+    {
+      "id": "generate-video-veo31",
+      "name": "🎬 Veo3.1 生成视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1440, 320],
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/veo/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={\n  \"prompt\": {{ $json.veo_prompt }},\n  \"model\": \"veo3_fast\",\n  \"aspectRatio\": \"9:16\",\n  \"image_url\": {{ $json.product_image_url }}\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kie-ai-cred",
+          "name": "Kie AI Veo3",
+          "note": "[Action Required] 请填入 Kie AI API Key (https://api.kie.ai)"
+        }
+      },
+      "typeVersion": 4.2,
+      "notesInFlow": true,
+      "notes": "调用 Veo3.1 API 生成视频"
+    },
+    {
+      "id": "wait-video-rendering",
+      "name": "⏳ 等待视频渲染完成",
+      "type": "n8n-nodes-base.wait",
+      "position": [1680, 320],
+      "webhookId": "auto-wait-webhook",
+      "parameters": {
+        "unit": "minutes",
+        "amount": 5
+      },
+      "typeVersion": 1.1,
+      "notesInFlow": true,
+      "notes": "等待视频生成完成（根据实际情况调整时间）"
+    },
+    {
+      "id": "check-video-status",
+      "name": "🔎 检查视频生成状态",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1920, 320],
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/veo/record-info",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "GET",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $('generate-video-veo31').item.json.data.taskId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kie-ai-cred",
+          "name": "Kie AI Veo3"
+        }
+      },
+      "typeVersion": 4.2,
+      "notesInFlow": true,
+      "notes": "查询视频生成状态和下载链接"
+    },
+    {
+      "id": "download-video",
+      "name": "📥 下载生成的视频",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [2160, 320],
+      "parameters": {
+        "url": "={{ $json.data.response.resultUrls[0] }}",
+        "method": "GET",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "typeVersion": 4.2,
+      "notesInFlow": true,
+      "notes": "下载生成的视频文件"
+    },
+    {
+      "id": "prepare-upload-data",
+      "name": "📦 准备上传数据",
+      "type": "n8n-nodes-base.set",
+      "position": [2400, 320],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "video-file",
+              "name": "video_file",
+              "type": "object",
+              "value": "={{ $json.data }}"
+            },
+            {
+              "id": "video-name",
+              "name": "video_filename",
+              "type": "string",
+              "value": "=tiktok-product-{{ $('prepare-veo-prompt').item.json.row_data.product_name }}-{{ $now.toISO() }}.mp4"
+            },
+            {
+              "id": "row-data-backup",
+              "name": "original_row_data",
+              "type": "object",
+              "value": "={{ $('prepare-veo-prompt').item.json.row_data }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "typeVersion": 3.4,
+      "notesInFlow": true,
+      "notes": "准备上传到 Google Drive 的数据"
+    },
+    {
+      "id": "upload-google-drive",
+      "name": "☁️ 上传到 Google 云盘",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [2640, 320],
+      "parameters": {
+        "operation": "upload",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=\"",
+          "note": "[Action Required] 目标文件夹 ID（留空则上传到根目录）"
+        },
+        "name": "={{ $json.video_filename }}",
+        "data": "={{ $json.video_file }}",
+        "options": {
+          "googleDrive": {
+            "driveId": {
+              "__rl": true,
+              "mode": "id",
+              "value": "=\""
+            }
+          }
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "google-drive-cred",
+          "name": "Google Drive account",
+          "note": "[Action Required] 请连接您的 Google Drive 凭证"
+        }
+      },
+      "typeVersion": 3,
+      "notesInFlow": true,
+      "notes": "上传视频到 Google 云盘"
+    },
+    {
+      "id": "update-sheet-status",
+      "name": "✅ 更新表格状态",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [2880, 320],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=\"",
+          "note": "[Action Required] 与读取节点相同的表格 ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "=\"",
+          "note": "[Action Required] 与读取节点相同的工作表名称"
+        },
+        "columns": {
+          "value": {
+            "row_number": "={{ $('prepare-upload-data').item.json.original_row_data.row_number }}",
+            "product_name": "={{ $('prepare-upload-data').item.json.original_row_data.product_name }}",
+            "product_image_url": "={{ $('prepare-upload-data').item.json.original_row_data.product_image_url }}",
+            "shooting_style": "={{ $('prepare-upload-data').item.json.original_row_data.shooting_style }}",
+            "video_url": "={{ $('upload-google-drive').item.json.webViewLink }}",
+            "status": "已完成"
+          },
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "type": "number",
+              "required": false,
+              "defaultMatch": true,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_name",
+              "displayName": "product_name",
+              "type": "string",
+              "required": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product_image_url",
+              "displayName": "product_image_url",
+              "type": "string",
+              "required": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "shooting_style",
+              "displayName": "shooting_style",
+              "type": "string",
+              "required": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "video_url",
+              "displayName": "video_url",
+              "type": "string",
+              "required": false,
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "type": "string",
+              "required": false,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "mappingMode": "defineBelow",
+          "matchingColumns": ["row_number"],
+          "attemptToConvertTypes": false
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "google-sheets-cred",
+          "name": "Google Sheets account"
+        }
+      },
+      "typeVersion": 4.5,
+      "notesInFlow": true,
+      "notes": "更新表格状态为已完成，并填写视频 URL"
+    },
+    {
+      "id": "loop-continue",
+      "name": "➡️ 继续下一个",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [2880, 480],
+      "parameters": {},
+      "typeVersion": 3,
+      "notesInFlow": true,
+      "notes": "继续循环处理下一项"
+    },
+    {
+      "id": "success-notification",
+      "name": "🎉 完成通知",
+      "type": "n8n-nodes-base.noOp",
+      "position": [3120, 400],
+      "parameters": {},
+      "typeVersion": 1,
+      "notesInFlow": true,
+      "notes": "所有项目处理完成"
+    },
+    {
+      "id": "sticky-note-header",
+      "name": "📋 工作流说明",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [40, 80],
+      "parameters": {
+        "content": "# TikTok 带货视频自动生成工作流\n\n## 功能概述\n\n此工作流实现：\n1. **定时触发** - 每天晚上 11 点自动运行\n2. **读取表格** - 从 Google Sheets 读取产品数据\n3. **筛选待处理** - 只处理状态为\"未完成\"的记录\n4. **循环生成** - 逐个处理产品图片和风格\n5. **视频生成** - 使用 Veo3.1 API 生成视频\n6. **云端存储** - 上传到 Google Drive\n7. **状态同步** - 更新表格状态和视频链接\n\n## Google Sheets 表格格式要求\n\n| 列名 | 说明 | 示例 |\n|------|------|------|\n| row_number | 行号 | 1, 2, 3... |\n| product_name | 产品名称 | iPhone 15 Pro |\n| product_image_url | 产品图片URL | https://example.com/image.jpg |\n| shooting_style | 拍摄风格 | cinematic luxury product showcase |\n| video_url | 视频链接（自动填充） | https://drive.google.com/... |\n| status | 状态 | 未完成 / 已完成 |\n\n## 配置步骤\n\n1. **Google Sheets 连接**\n   - 创建 Google Cloud 项目\n   - 启用 Sheets API 和 Drive API\n   - 创建 OAuth 2.0 凭证\n   - 在 n8n 中配置凭证\n\n2. **Veo3.1 API**\n   - 访问 https://api.kie.ai 注册账号\n   - 获取 API Key\n   - 在 n8n 中配置 HTTP Header Auth\n\n3. **配置节点**\n   - 填写 Google Sheets 表格 ID\n   - 填写工作表名称\n   - 可选：填写 Google Drive 目标文件夹 ID",
+        "width": 880,
+        "height": 680
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-triggers",
+      "name": "🟨 触发与输入层",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [200, 280],
+      "parameters": {
+        "content": "## | 触发与输入层",
+        "width": 280,
+        "height": 280
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-processing",
+      "name": "🟦 视频生成层",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1160, 200],
+      "parameters": {
+        "content": "## | 视频生成层",
+        "width": 900,
+        "height": 280
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-upload",
+      "name": "🟩 上传与同步层",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [2600, 200],
+      "parameters": {
+        "content": "## | 上传与同步层",
+        "width": 340,
+        "height": 280
+      },
+      "typeVersion": 1
+    },
+    {
+      "id": "sticky-note-loop",
+      "name": "🟧 循环控制层",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [920, 520],
+      "parameters": {
+        "content": "## | 循环控制层",
+        "width": 2000,
+        "height": 160
+      },
+      "typeVersion": 1
+    }
+  ],
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "connections": {
+    "🕙 每晚11点触发": {
+      "main": [[{"node": "📊 读取谷歌表格", "type": "main", "index": 0}]]
+    },
+    "📊 读取谷歌表格": {
+      "main": [[{"node": "🔍 筛选未完成记录", "type": "main", "index": 0}]]
+    },
+    "🔍 筛选未完成记录": {
+      "main": [[{"node": "🔄 循环处理每个产品", "type": "main", "index": 0}]]
+    },
+    "🔄 循环处理每个产品": {
+      "main": [[{"node": "✨ 准备 Veo3.1 提示词", "type": "main", "index": 0}]]
+    },
+    "✨ 准备 Veo3.1 提示词": {
+      "main": [[{"node": "🎬 Veo3.1 生成视频", "type": "main", "index": 0}]]
+    },
+    "🎬 Veo3.1 生成视频": {
+      "main": [[{"node": "⏳ 等待视频渲染完成", "type": "main", "index": 0}]]
+    },
+    "⏳ 等待视频渲染完成": {
+      "main": [[{"node": "🔎 检查视频生成状态", "type": "main", "index": 0}]]
+    },
+    "🔎 检查视频生成状态": {
+      "main": [[{"node": "📥 下载生成的视频", "type": "main", "index": 0}]]
+    },
+    "📥 下载生成的视频": {
+      "main": [[{"node": "📦 准备上传数据", "type": "main", "index": 0}]]
+    },
+    "📦 准备上传数据": {
+      "main": [[{"node": "☁️ 上传到 Google 云盘", "type": "main", "index": 0}]]
+    },
+    "☁️ 上传到 Google 云盘": {
+      "main": [[{"node": "✅ 更新表格状态", "type": "main", "index": 0}]]
+    },
+    "✅ 更新表格状态": {
+      "main": [[{"node": "➡️ 继续下一个", "type": "main", "index": 0}]]
+    },
+    "➡️ 继续下一个": {
+      "main": [[{"node": "🎉 完成通知", "type": "main", "index": 0}]]
+    }
+  }
+}
